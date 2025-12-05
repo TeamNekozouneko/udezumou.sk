@@ -1,0 +1,63 @@
+command /udezumou [<player>]:
+        trigger:
+                exit if arg-1 is not set
+                send "&a%arg-1%に腕相撲を申し込みました。" to player
+                send "&a%player%から腕相撲の申し込みがありました。/yatteyarou %player%で承認。" to arg-1
+                set {udezumou.req.%player's uuid%} to arg-1's uuid
+                loop 30 times:
+                        if {udezumou.req.%player's uuid%} is not set:
+                                exit loop
+                        wait a second
+                if {udezumou.req.%player's uuid%} is set:
+                        send "&c腕相撲申請がタイムアウトしました。" to player
+                        send "&c%player%からの腕相撲申請が期限切れになりました。" to arg-1
+                        clear {udezumou.req.%player's uuid%}
+
+command /yatteyarou [<player>]:
+        trigger:
+                exit if arg-1 is not set
+                if {udezumou.req.%arg-1's uuid%} is player's uuid:
+                        udezumou_start(player, arg-1)
+                else:
+                        send "&cあなたは%arg-1%から腕相撲申請を受けていません。" to player
+
+function udezumou_start(p1: player, p2:player):
+        clear {udezumou.req.%{_p1}'s uuid%}
+        clear {udezumou.req.%{_p2}'s uuid%}
+        clear {udezumou.cli.%{_p1}'s uuid%}
+        clear {udezumou.cli.%{_p2}'s uuid%}
+        send "&e%{_p2}%との腕相撲を開始します..." to {_p1}
+        send "&e%{_p1}%との腕相撲を開始します..." to {_p2}
+        wait 3 second
+        set {_p::*} to {_p1} and {_p2}
+        send title "&aよーい..." to {_p::*}
+        wait 3 second
+        send title "&a&lSTART!!" to {_p::*}
+        set {udezumou.cli.%{_p1}'s uuid%} to 0
+        set {udezumou.cli.%{_p2}'s uuid%} to 0
+        loop 20*20 times:
+                set {_t} to {udezumou.cli.%{_p1}'s uuid%} + {udezumou.cli.%{_p2}'s uuid%}
+                set {_p1per} to {udezumou.cli.%{_p1}'s uuid%} / {_t}
+                set {_p2per} to {udezumou.cli.%{_p2}'s uuid%} / {_t}
+                send action bar "&e残り%20-floor(loop-number/20)%秒 &6あなたのパーセント... %floor({_p1per}*100)%" to {_p1}
+                send action bar "&e残り%20-floor(loop-number/20)%秒 &6あなたのパーセント... %floor({_p2per}*100)%" to {_p2}
+                wait a tick
+        clear {udezumou.cli.%{_p1}'s uuid%}
+        clear {udezumou.cli.%{_p2}'s uuid%}
+        send title "&6FINISH!!" to {_p::*}
+        play sound "block.anvil.land" to {_p::*}
+        wait 3 second
+        send title "&e勝者は..." to {_p::*}
+        wait 3 second
+        set {_winner} to {_p1} if {_p1per} > {_p2per}
+        set {_winner} to {_p2} if {_p2per} > {_p1per}
+        set {_winner} to "&b引き分け" if {_p1per} = {_p2per}
+        set {_win_per} to {_p1per} if {_p1per} > {_p2per}
+        set {_win_per} to {_p2per} if {_p2per} > {_p1per}
+        send title "&6%{_winner}%" with subtitle "&a%{_win_per}*100%%%" to {_p::*}
+        play sound "block.anvil.land" to {_p::*}
+
+on click:
+        if {udezumou.cli.%player's uuid%} is set:
+                add 1 to {udezumou.cli.%player's uuid%}
+                play sound "entity.experience_orb.pickup" to player
